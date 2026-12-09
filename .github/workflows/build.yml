@@ -1,0 +1,52 @@
+
+name: Construir CHAT APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'CHAT_Android_proyecto.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extraer ZIP
+        run: |
+          mkdir proyecto
+          unzip -q CHAT_Android_proyecto.zip -d proyecto
+
+      - name: Compilar
+        run: |
+          DIR=$(dirname "$(find proyecto -name settings.gradle -o -name settings.gradle.kts | head -1)")
+          if [ -z "$DIR" ]; then
+            echo "No se encontró el proyecto Gradle"
+            exit 1
+          fi
+          gradle -p "$DIR" assembleDebug
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CHAT-APK
+          path: proyecto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
